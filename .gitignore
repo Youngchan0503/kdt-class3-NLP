@@ -1,0 +1,12 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Large files exceeding GitHub's 100 MB limit
+data/GoogleNews-vectors-negative300.bin.gz
+data/dart.csv
