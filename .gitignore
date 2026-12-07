@@ -10,3 +10,4 @@ __pycache__/
 # Large files exceeding GitHub's 100 MB limit
 data/GoogleNews-vectors-negative300.bin.gz
 data/dart.csv
+code/fasttext.bin
