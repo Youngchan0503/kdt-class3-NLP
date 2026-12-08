@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "경제 뉴스 전문용어 해설기",
+  "version": "0.1.0",
+  "description": "웹 기사 속 경제/금융 전문용어를 찾아 문맥과 함께 쉽게 설명해 줍니다.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "전문용어 분석"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["style.css"]
+    }
+  ]
+}

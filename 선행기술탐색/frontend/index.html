@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>선행기술·사업 중복도 탐색 AI 대시보드</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 22px 32px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .container { max-width: 1240px; margin: 24px auto; padding: 0 20px 48px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--slate);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Input Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .input-row { display: flex; gap: 12px; align-items: stretch; }
+    textarea {
+      flex: 1;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 76px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { border-color: var(--primary); }
+    .analyze-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 26px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .analyze-btn:hover { background: #1d4ed8; }
+    .analyze-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .sample-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--slate);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 24px; font-weight: 800; color: var(--navy); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .risk-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .risk-높음 { background: var(--danger-bg); color: var(--danger); }
+    .risk-보통 { background: var(--warn-bg); color: var(--warn); }
+    .risk-낮음 { background: var(--success-bg); color: var(--success); }
+
+    /* Main 2-col */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .kpi-grid, .main-grid { grid-template-columns: 1fr; }
+      .input-row { flex-direction: column; }
+      .analyze-btn { padding: 14px; }
+    }
+
+    /* Attention Heatmap */
+    .attn-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      line-height: 2.1;
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+    .attn-token {
+      display: inline-block;
+      padding: 2px 7px;
+      margin: 2px 3px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: default;
+      transition: transform 0.1s;
+    }
+    .attn-token:hover { transform: scale(1.06); }
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Match Cards */
+    .match-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .match-card:hover { border-color: #93c5fd; }
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .match-rank {
+      display: inline-block;
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .match-domain {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .match-title { font-size: 15px; font-weight: 800; margin-top: 6px; color: var(--navy); }
+    .match-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .score-pill {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .score-main {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .score-sub { font-size: 11px; color: var(--muted); }
+    .match-summary { font-size: 13px; color: var(--slate); margin: 8px 0 12px; }
+    .kw-section { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+    .kw-label { font-size: 11px; font-weight: 800; color: var(--muted); margin-right: 2px; }
+    .kw-overlap {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .kw-diff {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Charts Grid */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 820px) { .chart-grid { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+    .chart-card h3 { font-size: 14px; margin-bottom: 12px; color: var(--navy); }
+    .chart-card img { max-width: 100%; border-radius: 8px; border: 1px solid #f1f5f9; }
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>선행기술 · 사업 중복도 탐색 AI 대시보드</h1>
+        <p>BiGRU + Bahdanau Attention 다중분류 · 핵심 기술어 추출 · 하이브리드 의미 유사도 검색</p>
+      </div>
+      <div class="badges">
+        <span class="badge">KIPRIS 2025 실제 등록특허</span>
+        <span class="badge">다중분류 (CPC 6대 분야)</span>
+        <span class="badge">검색추천 (TF-IDF + BiGRU 임베딩)</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('analyze', this)">아이디어 중복도 탐색</button>
+      <button class="tab-btn" onclick="switchTab('analytics', this)">모델 성능 및 DB 리포트 (PPT용)</button>
+    </div>
+
+    <!-- Tab 1: Analyzer -->
+    <div id="tab-analyze" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>내 아이디어 / R&D 기획안 입력</span>
+          <span id="dbCountBadge" style="font-size:12px;color:#64748b;font-weight:600;">선행기술 DB 로딩 중...</span>
+        </div>
+        <div class="input-row">
+          <textarea id="ideaInput" placeholder="예: 독거노인 실내 낙상을 비접촉 센서로 실시간 감지해 119에 자동 신고하는 돌봄 서비스"></textarea>
+          <button id="analyzeBtn" class="analyze-btn" onclick="runAnalysis()">AI 중복도 분석</button>
+        </div>
+        <div class="sample-chips" id="sampleChips">
+          <span class="sample-label">예시 아이디어 클릭:</span>
+        </div>
+      </div>
+
+      <div id="resultArea" style="display:none;">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">AI 예측 기술 분야 (BiGRU + Attention)</div>
+            <div class="kpi-value" id="kpiDomain">-</div>
+            <div class="kpi-sub" id="kpiConf">신뢰도 -</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">선행기술 중복 위험도 (높음 25%↑ · 보통 15%↑)</div>
+            <div class="kpi-value"><span id="kpiRisk" class="risk-badge">-</span></div>
+            <div class="kpi-sub" id="kpiRiskDesc">-</div>
+            <div class="kpi-sub" style="font-size:11px;color:#94a3b8;margin-top:4px;">근거: 500건 전체 쌍 평균 2.8% · 상위 1%(p99) 10.7%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">유사 선행기술 (유사도 15% 이상)</div>
+            <div class="kpi-value" id="kpiCount">-</div>
+            <div class="kpi-sub" id="kpiTop1">최고 유사도 -</div>
+          </div>
+        </div>
+
+        <div class="main-grid">
+          <!-- Left: Attention + Domain Probs -->
+          <div>
+            <div class="card">
+              <div class="card-title">
+                <span>AI 판단 근거 (Attention 핵심 기술어 추출)</span>
+                <span style="font-size:11px;color:#64748b;font-weight:600;">진할수록 핵심 단서</span>
+              </div>
+              <div id="attnBox" class="attn-box"></div>
+              <div class="card-title" style="margin-top:16px;">분야별 예측 확률</div>
+              <div id="domainBars"></div>
+            </div>
+          </div>
+
+          <!-- Right: Top-K Prior Art -->
+          <div>
+            <div class="card">
+              <div class="card-title">
+                <span>유사 선행기술 Top-5 &amp; 차별화 포인트</span>
+                <span style="font-size:11px;color:#64748b;font-weight:600;">TF-IDF + 보정된 BiGRU 임베딩</span>
+              </div>
+              <div id="matchesList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="emptyState" class="card empty-state">
+        아이디어를 입력하거나 위 <strong>예시 아이디어</strong>를 클릭하면, BiGRU+Attention 분야 분류와 하이브리드 선행기술 검색 결과가 표시됩니다.
+      </div>
+    </div>
+
+    <!-- Tab 2: Model Analytics -->
+    <div id="tab-analytics" class="tab-panel">
+      <div class="kpi-grid" id="metricsKpis"></div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h3>1. 모델 정확도 비교 (TF-IDF vs BiGRU+Attention)</h3>
+          <img src="/outputs/model_comparison.png" alt="모델 비교 그래프" />
+        </div>
+        <div class="chart-card">
+          <h3>2. BiGRU + Attention 혼동 행렬</h3>
+          <img src="/outputs/confusion_matrix.png" alt="혼동 행렬" />
+        </div>
+        <div class="chart-card">
+          <h3>3. Attention 핵심 기술어 집중도 예시</h3>
+          <img src="/outputs/attention_example.png" alt="Attention 예시" />
+        </div>
+        <div class="chart-card">
+          <h3>4. 선행기술 DB 기술 분야 분포</h3>
+          <img src="/outputs/domain_distribution.png" alt="분야 분포" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function loadOverview() {
+      const res = await fetch('/api/overview');
+      const data = await res.json();
+      document.getElementById('dbCountBadge').textContent = `KIPRIS 2025 실제 등록특허 DB: ${data.total_prior_art}건 (CPC 6대 분야)`;
+
+      const chipWrap = document.getElementById('sampleChips');
+      data.sample_ideas.forEach((idea, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.textContent = `예시 ${idx + 1}: ${idea.slice(0, 22)}…`;
+        btn.onclick = () => {
+          document.getElementById('ideaInput').value = idea;
+          runAnalysis();
+        };
+        chipWrap.appendChild(btn);
+      });
+
+      if (data.metrics && data.metrics.tfidf_accuracy !== undefined) {
+        const m = data.metrics;
+        const trAccHtml = m.transformer_accuracy !== undefined
+          ? `${(m.transformer_accuracy * 100).toFixed(1)}%`
+          : '-';
+        document.getElementById('metricsKpis').innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">1. 베이스라인 (TF-IDF + LogReg)</div>
+            <div class="kpi-value">${(m.tfidf_accuracy * 100).toFixed(1)}%</div>
+            <div class="kpi-sub">테스트셋 ${m.test_split}문장 기준 (전체 ${m.total_train_samples}문장)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">2. 딥러닝 (BiGRU + Attention)</div>
+            <div class="kpi-value" style="color:#2563eb;">${(m.bigru_attention_accuracy * 100).toFixed(1)}%</div>
+            <div class="kpi-sub">문맥 분류 + 핵심 기술어 추출 + 문장 임베딩</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">3. Transformer Encoder (MHA)</div>
+            <div class="kpi-value" style="color:#7c3aed;">${trAccHtml}</div>
+            <div class="kpi-sub">From-scratch MultiHeadAttention 비교 실험</div>
+          </div>
+        `;
+      }
+    }
+
+    async function runAnalysis() {
+      const idea = document.getElementById('ideaInput').value.trim();
+      if (!idea) return;
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = '분석 중...';
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idea, top_k: 5 })
+        });
+        const d = await res.json();
+        if (d.error) { alert(d.error); return; }
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+
+        // KPIs
+        document.getElementById('kpiDomain').textContent = d.predicted_domain;
+        document.getElementById('kpiConf').textContent = `모델 예측 신뢰도 ${d.confidence}%`;
+
+        const riskEl = document.getElementById('kpiRisk');
+        riskEl.textContent = `${d.risk_level} (${d.top1_similarity}%)`;
+        riskEl.className = `risk-badge risk-${d.risk_level}`;
+        document.getElementById('kpiRiskDesc').textContent = d.risk_desc;
+
+        document.getElementById('kpiCount').textContent = `${d.similar_count}건`;
+        document.getElementById('kpiTop1').textContent = `가장 유사한 선행기술 일치도 ${d.top1_similarity}%`;
+
+        // Attention Heatmap
+        const maxW = Math.max(...d.token_attentions.map(t => t.weight), 0.001);
+        document.getElementById('attnBox').innerHTML = d.token_attentions.map(t => {
+          const ratio = t.weight / maxW;
+          const alpha = (0.08 + ratio * 0.62).toFixed(2);
+          const color = ratio > 0.65 ? '#ffffff' : '#0f172a';
+          return `<span class="attn-token" title="Attention 가중치: ${(t.weight * 100).toFixed(1)}%" style="background:rgba(37,99,235,${alpha});color:${color};">${t.token}</span>`;
+        }).join(' ');
+
+        // Domain Probs
+        document.getElementById('domainBars').innerHTML = d.domain_probs.map((p, idx) => `
+          <div class="bar-row">
+            <div class="bar-head"><span>${p.domain}</span><span>${p.prob}%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${p.prob}%;background:${idx === 0 ? '#2563eb' : '#94a3b8'};"></div></div>
+          </div>
+        `).join('');
+
+        // Matches
+        document.getElementById('matchesList').innerHTML = d.matches.map((m, i) => `
+          <div class="match-card">
+            <div class="match-top">
+              <div>
+                <span class="match-rank">TOP ${i + 1}</span>
+                <span class="match-domain">${m.domain}</span>
+                <div class="match-title">${m.title}</div>
+                <div class="match-meta">${m.id} ${m.cpc ? '· CPC ' + m.cpc : ''} · ${m.org} (${m.year})</div>
+              </div>
+              <div class="score-pill">
+                <div class="score-main">${m.hybrid_score}%</div>
+                <div class="score-sub">TF-IDF ${m.tfidf_score}% · 임베딩 ${m.neural_score}%</div>
+              </div>
+            </div>
+            <div class="match-summary">${m.summary}</div>
+            <div class="kw-section">
+              <span class="kw-label">겹치는 기술어:</span>
+              ${m.overlap_keywords.length ? m.overlap_keywords.map(k => `<span class="kw-overlap">${k}</span>`).join('') : '<span style="font-size:11px;color:#94a3b8;">직접 중복 키워드 적음</span>'}
+            </div>
+            <div class="kw-section">
+              <span class="kw-label">차별화 강조 포인트:</span>
+              ${m.diff_keywords.length ? m.diff_keywords.map(k => `<span class="kw-diff">+ ${k}</span>`).join('') : '<span style="font-size:11px;color:#94a3b8;">기존 기술과 키워드 대부분 유사</span>'}
+            </div>
+          </div>
+        `).join('');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 중복도 분석';
+      }
+    }
+
+    loadOverview();
+  </script>
+</body>
+</html>
