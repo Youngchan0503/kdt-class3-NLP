@@ -1,0 +1,8 @@
+{
+  "accuracy": 0.9858,
+  "macro_f1": 0.9865,
+  "top3_accuracy": 1.0,
+  "num_classes": 5,
+  "train_size": 7305,
+  "valid_size": 1827
+}

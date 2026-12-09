@@ -1,0 +1,2 @@
+# Model weights exceed GitHub's 100 MB file limit (≈442 MB each)
+models/**/model.safetensors
